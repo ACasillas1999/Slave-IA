@@ -1,0 +1,130 @@
+<Window x:Class="LatigoCursor.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Látigo Cursor para Windows"
+        Width="430"
+        Height="530"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F172A">
+    <Window.Resources>
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#D97706"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Padding" Value="16,11"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.78"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="12,9"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Látigo Cursor" FontSize="24" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    <TextBlock Text="Puntero, animación y sonido de látigo en Windows" FontSize="12.5" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Border x:Name="StatusBadge" Grid.Column="1" VerticalAlignment="Center" Background="#14532D" CornerRadius="12" Padding="10,4">
+                    <TextBlock x:Name="StatusText" Text="ACTIVO" FontSize="11.5" FontWeight="Bold" Foreground="#4ADE80"/>
+                </Border>
+            </Grid>
+        </StackPanel>
+
+        <!-- Master Toggle Button -->
+        <Button x:Name="ToggleButton"
+                Grid.Row="1"
+                Style="{StaticResource PrimaryButton}"
+                Content="Desactivar Látigo"
+                Click="ToggleButton_Click"
+                Margin="0,0,0,16"/>
+
+        <!-- Settings Card -->
+        <Border Grid.Row="2" Background="#1E293B" CornerRadius="12" Padding="16">
+            <StackPanel>
+                <TextBlock Text="OPCIONES" FontSize="11" FontWeight="Bold" Foreground="#F59E0B" Margin="0,0,0,8"/>
+
+                <CheckBox x:Name="ClickTriggerCheck" Content="Activar al hacer clic izquierdo" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged"/>
+                <CheckBox x:Name="FlickTriggerCheck" Content="Activar al agitar rápido el mouse" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged"/>
+                <CheckBox x:Name="ReplaceCursorCheck" Content="Cambiar el cursor de Windows por un látigo" IsChecked="True" Checked="CursorOptionChanged" Unchecked="CursorOptionChanged"/>
+                <CheckBox x:Name="VisualAnimCheck" Content="Mostrar animación visual del latigazo" IsChecked="True" Checked="OptionChanged" Unchecked="OptionChanged"/>
+
+                <Separator Background="#334155" Margin="0,12"/>
+
+                <!-- Volume Slider -->
+                <Grid Margin="0,2,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Volumen del sonido" Foreground="#CBD5E1" FontSize="13"/>
+                    <TextBlock x:Name="VolumeLabel" Grid.Column="1" Text="85%" Foreground="#FBBF24" FontWeight="SemiBold" FontSize="13"/>
+                </Grid>
+                <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="85" ValueChanged="VolumeSlider_ValueChanged"/>
+
+                <!-- Sensitivity Slider -->
+                <Grid Margin="0,10,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Sensibilidad al agitar" Foreground="#CBD5E1" FontSize="13"/>
+                    <TextBlock x:Name="SensitivityLabel" Grid.Column="1" Text="Media" Foreground="#FBBF24" FontWeight="SemiBold" FontSize="13"/>
+                </Grid>
+                <Slider x:Name="SensitivitySlider" Minimum="10" Maximum="100" Value="55" ValueChanged="SensitivitySlider_ValueChanged"/>
+
+                <TextBlock x:Name="CounterText" Text="Latigazos dados: 0" FontSize="12" Foreground="#64748B" Margin="0,12,0,0" HorizontalAlignment="Right"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Bottom Action Buttons -->
+        <Grid Grid.Row="3" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Style="{StaticResource SecondaryButton}" Content="Probar latigazo" Click="TestWhipButton_Click"/>
+            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="Minimizar a bandeja" Click="MinimizeTrayButton_Click"/>
+        </Grid>
+    </Grid>
+</Window>
+
