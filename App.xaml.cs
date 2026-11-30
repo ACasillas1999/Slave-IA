@@ -130,11 +130,14 @@ public partial class App : System.Windows.Application
 
         if (_toggleMenuItem != null)
             _toggleMenuItem.Text = enabled ? "Desactivar Látigo" : "Activar Látigo";
+
+        UpdateWhipVisibility();
     }
 
     public void SetTriggerOptions(bool onClick, bool onFlick, bool showVisual)
     {
         _showVisualAnim = showVisual;
+        UpdateWhipVisibility();
         if (_mouseHook != null)
         {
             _mouseHook.TriggerOnClick = onClick;
@@ -149,6 +152,7 @@ public partial class App : System.Windows.Application
             _cursorManager?.EnableWhipCursor();
         else
             _cursorManager?.RestoreSystemCursors();
+        UpdateWhipVisibility();
     }
 
     public void SetVolume(double volume)
@@ -185,8 +189,15 @@ public partial class App : System.Windows.Application
         if (_replaceCursor && IsMasterEnabled)
             _cursorManager?.TriggerCrackAnimation();
 
-        if (_showVisualAnim)
-            _overlayWindow?.SpawnWhipCrack(ev.ScreenX, ev.ScreenY, ev.DirX, ev.DirY, ev.IsFlick);
+        if (_overlayWindow?.WhipVisible == true)
+            _overlayWindow.CrackWhip(ev.DirX, ev.DirY, ev.IsFlick);
+    }
+
+    // The physics thong hangs from the grip cursor, so it only makes sense while that cursor is shown
+    private void UpdateWhipVisibility()
+    {
+        if (_overlayWindow != null)
+            _overlayWindow.WhipVisible = IsMasterEnabled && _replaceCursor && _showVisualAnim;
     }
 
     public void ExitCleanly()

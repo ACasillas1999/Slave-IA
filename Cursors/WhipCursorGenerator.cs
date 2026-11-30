@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 namespace LatigoCursor.Cursors;
 
 /// <summary>
-/// Generates high-contrast 48x48 32-bit BGRA Windows .cur files for the whip pointer (idle + crack frames)
+/// Generates high-contrast 48x48 32-bit BGRA Windows .cur files for the whip grip pointer (idle + crack frames)
 /// and a matching system tray icon.
 /// </summary>
 public static class WhipCursorGenerator
@@ -55,9 +55,10 @@ public static class WhipCursorGenerator
     }
 
     /// <summary>
-    /// frame 0 = idle coiled whip; frame 1 = whip mid-snap with bright spark; frame 2 = follow-through with fading spark.
+    /// The cursor is the whip's grip: its front end (where the thong attaches) is the hotspot and the thong
+    /// itself is simulated on the overlay. frame 0 = at rest; frames 1-2 = wrist snap, grip tilted.
     /// </summary>
-    private static Bitmap RenderWhipBitmap(int frame)
+    internal static Bitmap RenderWhipBitmap(int frame)
     {
         var bmp = new Bitmap(CursorSize, CursorSize, PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(bmp);
@@ -65,129 +66,51 @@ public static class WhipCursorGenerator
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.Clear(Color.Transparent);
 
-        // Define whip lash path from handle (bottom-right) to tip (top-left hotspot 4,4)
-        PointF[] lashPoints = frame switch
+        float tilt = frame switch { 1 => -14f, 2 => -6f, _ => 0f };
+        g.TranslateTransform(HotspotX, HotspotY);
+        g.RotateTransform(tilt);
+        g.TranslateTransform(-HotspotX, -HotspotY);
+
+        var collar = new PointF(HotspotX, HotspotY);
+        var butt = new PointF(32f, 32f);
+
+        // Halo + dark outline so the grip reads on light and dark backgrounds
+        using (var halo = RoundPen(Color.FromArgb(170, 255, 255, 255), 10.4f))
+            g.DrawLine(halo, butt, collar);
+        using (var dark = RoundPen(Color.FromArgb(255, 26, 14, 6), 8.4f))
+            g.DrawLine(dark, butt, collar);
+        using (var mid = RoundPen(Color.FromArgb(255, 88, 46, 19), 6.2f))
+            g.DrawLine(mid, butt, collar);
+        using (var hi = RoundPen(Color.FromArgb(170, 165, 104, 54), 1.4f))
+            g.DrawLine(hi, butt.X - 2.6f, butt.Y - 0.8f, collar.X + 1.6f, collar.Y - 0.4f);
+
+        // Braided grip
+        using (var grip = RoundPen(Color.FromArgb(150, 28, 14, 5), 0.8f))
         {
-            1 => new[]
+            for (float s = 0.18f; s < 0.86f; s += 0.11f)
             {
-                new PointF(34, 34),
-                new PointF(28, 17),
-                new PointF(15, 19),
-                new PointF(4, 4)
-            },
-            2 => new[]
-            {
-                new PointF(35, 35),
-                new PointF(19, 31),
-                new PointF(18, 12),
-                new PointF(4, 4)
-            },
-            _ => new[]
-            {
-                new PointF(34, 34),
-                new PointF(18, 39),
-                new PointF(30, 12),
-                new PointF(4, 4)
+                float px = butt.X + (collar.X - butt.X) * s, py = butt.Y + (collar.Y - butt.Y) * s;
+                g.DrawLine(grip, px - 1.6f, py + 3.0f, px + 3.0f, py - 1.6f);
             }
-        };
-
-        // 1. Subtle white outer halo + dark outline so cursor pops on both light and dark themes
-        DrawTaperedBezier(g, lashPoints, startWidth: 7.5f, endWidth: 3.4f, Color.FromArgb(180, 255, 255, 255));
-        DrawTaperedBezier(g, lashPoints, startWidth: 5.8f, endWidth: 2.3f, Color.FromArgb(255, 32, 18, 10));
-
-        // 2. Braided brown leather body
-        DrawTaperedBezier(g, lashPoints, startWidth: 4.0f, endWidth: 1.5f, Color.FromArgb(255, 139, 76, 36));
-        DrawTaperedBezier(g, lashPoints, startWidth: 2.1f, endWidth: 0.9f, Color.FromArgb(220, 198, 128, 68));
-
-        // 3. Red cracker tip right at hotspot (4, 4)
-        using (var tipOutline = new Pen(Color.FromArgb(255, 45, 10, 10), 3.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-        using (var tipPen = new Pen(Color.FromArgb(255, 239, 68, 68), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-        {
-            g.DrawLine(tipOutline, lashPoints[3], new PointF(7.5f, 6.2f));
-            g.DrawLine(tipPen, lashPoints[3], new PointF(7.5f, 6.2f));
         }
 
-        // 4. Leather-wrapped handle at bottom-right
-        var handleStart = new PointF(32.5f, 32.5f);
-        var handleEnd = new PointF(43.0f, 43.0f);
-
-        using (var haloPen = new Pen(Color.FromArgb(190, 255, 255, 255), 8.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            g.DrawLine(haloPen, handleStart, handleEnd);
-
-        using (var darkHandle = new Pen(Color.FromArgb(255, 38, 22, 12), 6.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            g.DrawLine(darkHandle, handleStart, handleEnd);
-
-        using (var midHandle = new Pen(Color.FromArgb(255, 110, 58, 26), 4.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            g.DrawLine(midHandle, handleStart, handleEnd);
-
-        // Brass collar & pommel accents
-        using (var brassBrush = new SolidBrush(Color.FromArgb(255, 234, 179, 8)))
+        // Turk's-head knots at the butt and at the front where the thong attaches
+        using (var knot = new SolidBrush(Color.FromArgb(255, 62, 32, 13)))
+        using (var knotEdge = new Pen(Color.FromArgb(255, 26, 14, 6), 1f))
+        using (var knotHalo = new Pen(Color.FromArgb(170, 255, 255, 255), 1f))
         {
-            g.FillEllipse(brassBrush, 30.8f, 30.8f, 4.2f, 4.2f);
-            g.FillEllipse(brassBrush, 40.6f, 40.6f, 4.4f, 4.4f);
-        }
-
-        // 5. Crack flash starburst on active frames
-        if (frame == 1 || frame == 2)
-        {
-            float alpha = frame == 1 ? 1.0f : 0.55f;
-            float radius = frame == 1 ? 8.5f : 5.5f;
-            DrawSpark(g, new PointF(4, 4), radius, alpha);
+            g.DrawEllipse(knotHalo, butt.X - 5.2f, butt.Y - 5.2f, 10.4f, 10.4f);
+            g.FillEllipse(knot, butt.X - 4.4f, butt.Y - 4.4f, 8.8f, 8.8f);
+            g.DrawEllipse(knotEdge, butt.X - 4.4f, butt.Y - 4.4f, 8.8f, 8.8f);
+            g.FillEllipse(knot, collar.X - 3.2f, collar.Y - 3.2f, 6.4f, 6.4f);
+            g.DrawEllipse(knotEdge, collar.X - 3.2f, collar.Y - 3.2f, 6.4f, 6.4f);
         }
 
         return bmp;
     }
 
-    private static void DrawTaperedBezier(Graphics g, PointF[] p, float startWidth, float endWidth, Color color)
-    {
-        const int segments = 24;
-        PointF prev = p[0];
-        for (int i = 1; i <= segments; i++)
-        {
-            float t = (float)i / segments;
-            PointF curr = EvalCubicBezier(p[0], p[1], p[2], p[3], t);
-            float w = startWidth + (endWidth - startWidth) * t;
-            using var pen = new Pen(color, w)
-            {
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round
-            };
-            g.DrawLine(pen, prev, curr);
-            prev = curr;
-        }
-    }
-
-    private static PointF EvalCubicBezier(PointF p0, PointF p1, PointF p2, PointF p3, float t)
-    {
-        float u = 1f - t;
-        float tt = t * t;
-        float uu = u * u;
-        float uuu = uu * u;
-        float ttt = tt * t;
-
-        float x = uuu * p0.X + 3 * uu * t * p1.X + 3 * u * tt * p2.X + ttt * p3.X;
-        float y = uuu * p0.Y + 3 * uu * t * p1.Y + 3 * u * tt * p2.Y + ttt * p3.Y;
-        return new PointF(x, y);
-    }
-
-    private static void DrawSpark(Graphics g, PointF center, float radius, float alpha)
-    {
-        int aGold = (int)(245 * alpha);
-        int aWhite = (int)(255 * alpha);
-
-        using var goldPen = new Pen(Color.FromArgb(aGold, 250, 204, 21), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        for (int i = 0; i < 8; i++)
-        {
-            double angle = i * Math.PI / 4.0;
-            float r = (i % 2 == 0) ? radius : radius * 0.6f;
-            float x2 = center.X + (float)(Math.Cos(angle) * r);
-            float y2 = center.Y + (float)(Math.Sin(angle) * r);
-            g.DrawLine(goldPen, center.X, center.Y, x2, y2);
-        }
-
-        using var coreBrush = new SolidBrush(Color.FromArgb(aWhite, 255, 255, 255));
-        g.FillEllipse(coreBrush, center.X - 2.5f, center.Y - 2.5f, 5f, 5f);
-    }
+    private static Pen RoundPen(Color color, float width) =>
+        new(color, width) { StartCap = LineCap.Round, EndCap = LineCap.Round };
 
     /// <summary>
     /// Writes a standard 32-bit BGRA DIB Windows .CUR file (100% compatible with Win32 LoadImage).
