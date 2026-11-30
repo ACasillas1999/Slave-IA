@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LatigoCursor")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+33883e758da4a058115a583e9e65e45f817309c1")]
 [assembly: System.Reflection.AssemblyProductAttribute("LatigoCursor")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LatigoCursor")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
